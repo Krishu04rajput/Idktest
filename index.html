@@ -1,113 +1,159 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-<meta charset="UTF-8" />
-<meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>HIVAI — Neural Nucleus</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#02070b">
+<title>HIVAI — Neural Nucleus / Voice State Demo</title>
 <style>
-  :root { color-scheme: dark; --cyan:#00eaff; --blue:#00a9ff; }
-  * { box-sizing: border-box; }
-  html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#020609; }
-  body { display:grid; place-items:center; font-family:Inter, ui-sans-serif, system-ui, sans-serif; }
-  .scene { position:relative; width:min(100vw, 100vh); height:min(100vw, 100vh); max-width:900px; max-height:900px; display:grid; place-items:center; }
-  canvas { position:absolute; inset:0; width:100%; height:100%; }
-  .vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at center, transparent 28%, rgba(0,0,0,.25) 68%, #020609 100%); }
-  .core-label { position:absolute; top:calc(50% + 190px); text-align:center; letter-spacing:.34em; color:rgba(105,238,255,.72); font-size:10px; text-transform:uppercase; text-shadow:0 0 12px rgba(0,234,255,.5); }
-  .core-label strong { display:block; margin-bottom:8px; color:#d5fbff; font-size:13px; font-weight:500; letter-spacing:.48em; }
-  .status { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:9px; color:rgba(116,211,226,.48); font-size:9px; letter-spacing:.2em; white-space:nowrap; }
-  .dot { width:5px; height:5px; border-radius:50%; background:var(--cyan); box-shadow:0 0 9px var(--cyan); animation:blink 2s ease-in-out infinite; }
-  @keyframes blink { 50% { opacity:.25; } }
-  @media (max-width:520px) { .core-label { top:calc(50% + 31vw); } }
+:root{--cyan:#00eaff;--blue:#008fff;--ink:#02070b;--muted:#6ba9b8}
+*{box-sizing:border-box}
+html,body{margin:0;width:100%;height:100%;min-height:100%;overflow:hidden;background:var(--ink);color:#dffaff;font-family:Inter,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+body{min-height:100vh;min-height:100dvh}
+#stage{position:relative;width:100%;height:100%;min-height:100vh;min-height:100dvh;display:grid;place-items:center;isolation:isolate;background:radial-gradient(ellipse at 50% 48%,#031823 0%,#020b12 34%,#02070b 73%)}
+#stage:before{content:"";position:absolute;inset:0;pointer-events:none;opacity:.18;background-image:linear-gradient(rgba(0,200,255,.06) 1px,transparent 1px),linear-gradient(90deg,rgba(0,200,255,.06) 1px,transparent 1px);background-size:48px 48px;mask-image:radial-gradient(ellipse at center,#000 0%,transparent 75%)}
+#viz{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:pan-y}
+.core-shell{position:relative;width:min(94vw,94dvh,820px);height:min(94vw,94dvh,820px);min-width:280px;min-height:280px;display:grid;place-items:center;pointer-events:none}
+.core-shell:after{content:"";position:absolute;inset:13%;border-radius:50%;background:radial-gradient(circle,rgba(0,205,255,.13),rgba(0,130,255,.035) 46%,transparent 72%);filter:blur(12px);animation:ambient 5.2s ease-in-out infinite}
+.orbit{position:absolute;border:1px solid rgba(0,216,255,.16);border-radius:50%;width:78%;height:78%;transform:rotateX(68deg) rotateZ(-18deg);box-shadow:0 0 18px rgba(0,205,255,.045),inset 0 0 15px rgba(0,205,255,.04);animation:orbit 28s linear infinite}
+.orbit.two{width:89%;height:89%;transform:rotateX(73deg) rotateZ(32deg);opacity:.65;animation-direction:reverse;animation-duration:38s}
+.orbit.three{width:68%;height:68%;transform:rotateY(65deg) rotateZ(15deg);opacity:.55;animation-duration:32s}
+.core-point{position:absolute;width:10px;height:10px;border-radius:50%;background:#eaffff;box-shadow:0 0 12px 5px #00eaff,0 0 36px 16px rgba(0,190,255,.6),0 0 100px 34px rgba(0,150,255,.2);z-index:2;animation:corepulse 5.2s ease-in-out infinite}
+#stage.speaking .core-point{animation:voicepulse 1.25s ease-in-out infinite;box-shadow:0 0 15px 7px #00efff,0 0 48px 22px rgba(0,196,255,.72),0 0 130px 50px rgba(0,150,255,.32)}
+.hud{position:absolute;top:max(18px,env(safe-area-inset-top));left:0;right:0;display:flex;justify-content:space-between;align-items:flex-start;padding:0 clamp(16px,4vw,42px);pointer-events:none}
+.brand{font-size:12px;letter-spacing:.38em;color:#d9fbff;font-weight:600;text-shadow:0 0 16px #00dfff77}
+.brand small{display:block;margin-top:7px;font-size:8px;letter-spacing:.25em;font-weight:400;color:#5db3c4}
+.system{font-size:8px;letter-spacing:.19em;color:#6ebdca;text-align:right;line-height:1.8}
+.system b{color:#00eaff;font-weight:500}
+.footer{position:absolute;left:0;right:0;bottom:max(18px,env(safe-area-inset-bottom));display:flex;flex-direction:column;align-items:center;gap:14px;padding:0 16px}
+.identity{text-align:center;pointer-events:none;text-shadow:0 0 14px rgba(0,210,255,.28)}
+.identity strong{display:block;font-size:14px;letter-spacing:.52em;font-weight:500;color:#e5fcff;margin-right:-.52em}
+.identity span{display:block;margin-top:7px;color:#55c4d7;font-size:9px;letter-spacing:.32em}
+.controls{pointer-events:auto;display:flex;align-items:center;justify-content:center;gap:10px;flex-wrap:wrap}
+button{appearance:none;border:1px solid rgba(0,224,255,.42);background:rgba(1,20,29,.78);color:#bff8ff;border-radius:999px;padding:12px 18px;font:600 10px/1 system-ui,sans-serif;letter-spacing:.15em;cursor:pointer;min-height:42px;box-shadow:0 0 22px rgba(0,198,255,.08),inset 0 0 18px rgba(0,200,255,.035);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);touch-action:manipulation}
+button:focus-visible{outline:2px solid #b8faff;outline-offset:3px}
+button.primary{background:rgba(0,155,190,.2);border-color:rgba(0,238,255,.82);box-shadow:0 0 24px rgba(0,214,255,.18),inset 0 0 16px rgba(0,214,255,.09)}
+button:active{transform:scale(.97)}
+.state{min-height:14px;color:#66c7d4;font-size:8px;letter-spacing:.22em;text-align:center}
+.soundwave{height:24px;display:flex;align-items:center;justify-content:center;gap:3px;opacity:0;transition:opacity .3s}
+#stage.speaking .soundwave{opacity:1}
+.soundwave i{width:2px;height:5px;border-radius:3px;background:#00eaff;box-shadow:0 0 8px #00dfff;animation:wave .76s ease-in-out infinite alternate}
+.soundwave i:nth-child(3n){animation-delay:-.5s}.soundwave i:nth-child(3n+1){animation-delay:-.2s}.soundwave i:nth-child(4n){animation-duration:.53s}
+#stage.speaking .identity strong{color:white;text-shadow:0 0 20px #00eaff}
+@keyframes orbit{to{transform:rotateX(68deg) rotateZ(342deg)}}
+@keyframes ambient{0%,100%{transform:scale(.89);opacity:.7}50%{transform:scale(1.12);opacity:1}}
+@keyframes corepulse{0%,100%{transform:scale(.78);opacity:.8}50%{transform:scale(1.18);opacity:1}}
+@keyframes voicepulse{0%,100%{transform:scale(.8)}50%{transform:scale(1.65)}}
+@keyframes wave{to{height:21px;opacity:.55}}
+@media(orientation:landscape) and (max-height:540px){.core-shell{width:min(76dvh,76vw,610px);height:min(76dvh,76vw,610px)}.footer{bottom:max(8px,env(safe-area-inset-bottom));gap:7px}.hud{top:8px}.identity strong{font-size:11px}.identity span{margin-top:4px}}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;animation-iteration-count:1!important;scroll-behavior:auto!important}}
 </style>
 </head>
 <body>
-<div class="scene">
-  <canvas id="neural"></canvas>
-  <div class="vignette"></div>
-  <div class="core-label"><strong>HIVAI</strong>NEURAL NUCLEUS</div>
-  <div class="status"><span class="dot"></span> CORE ACTIVE <span>·</span> SYNAPTIC FLOW</div>
-</div>
+<main id="stage" aria-label="HIVAI neural nucleus visualisation">
+<canvas id="viz" aria-hidden="true"></canvas>
+<header class="hud"><div class="brand">HIVAI<small>COGNITIVE CORE / V4 VISUAL STUDY</small></div><div class="system">NEURAL FIELD <b>● ONLINE</b><br>VISUAL MODE <b id="mode">RESTING</b></div></header>
+<div class="core-shell" aria-hidden="true"><div class="orbit"></div><div class="orbit two"></div><div class="orbit three"></div><div class="core-point"></div></div>
+<footer class="footer">
+<div class="identity"><strong>HIVAI</strong><span id="subtitle">NEURAL NUCLEUS</span></div>
+<div class="soundwave" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+<div class="controls"><button id="voice" class="primary" type="button" aria-pressed="false">▶ PREVIEW SPEAKING</button><button id="reset" type="button">↺ RESTING STATE</button></div>
+<div class="state" id="state" aria-live="polite">RESTING · CONTINUOUS SYNAPTIC ACTIVITY</div>
+</footer>
+</main>
 <script>
-(() => {
-  const canvas = document.getElementById('neural');
-  const ctx = canvas.getContext('2d');
-  let w, h, dpr, nodes = [], ringNodes = [];
-  const TAU = Math.PI * 2;
-  const rand = (a,b) => a + Math.random() * (b-a);
-
-  function resize() {
-    const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
-    w = r.width; h = r.height; canvas.width = w*dpr; canvas.height = h*dpr;
-    ctx.setTransform(dpr,0,0,dpr,0,0);
-    createNodes();
+(()=>{
+'use strict';
+const stage=document.getElementById('stage'),canvas=document.getElementById('viz'),ctx=canvas.getContext('2d',{alpha:true});
+const voiceBtn=document.getElementById('voice'),resetBtn=document.getElementById('reset'),stateText=document.getElementById('state'),modeText=document.getElementById('mode'),subtitle=document.getElementById('subtitle');
+if(!ctx){stateText.textContent='CANVAS UNAVAILABLE · CSS CORE STILL VISIBLE';return}
+let w=0,h=0,dpr=1,particles=[],running=true,speaking=false,last=0;
+const TAU=Math.PI*2,rand=(a,b)=>a+Math.random()*(b-a);
+const reduced=window.matchMedia&&window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+function resize(){
+ const rect=canvas.getBoundingClientRect();w=Math.max(1,rect.width);h=Math.max(1,rect.height);dpr=Math.min(window.devicePixelRatio||1,1.5);
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr);ctx.setTransform(dpr,0,0,dpr,0,0);
+ build();
+}
+function build(){
+ particles=[];const short=Math.min(w,h);
+ // Dense but bounded particle field: scale density with display size; cap for mobile/iPad thermals.
+ const count=Math.round(Math.max(170,Math.min(390,short*.43)));
+ for(let i=0;i<count;i++){
+  const theta=Math.acos(rand(-1,1)),phi=rand(0,TAU),shell=Math.pow(Math.random(),.62);
+  particles.push({theta,phi,shell,phase:rand(0,TAU),speed:rand(.35,1.25),size:rand(.65,1.65),kind:Math.random()});
+ }
+}
+function project(n,t,radius,breath){
+ const theta=n.theta+Math.sin(t*.00022+n.phase)*.035;
+ const phi=n.phi+Math.sin(t*.00019+n.phase)*.08;
+ const rr=radius*n.shell*(1+.018*Math.sin(t*.001*n.speed+n.phase));
+ const x=rr*Math.sin(theta)*Math.cos(phi),y=rr*Math.cos(theta),z=rr*Math.sin(theta)*Math.sin(phi),rot=t*.000075;
+ const xr=x*Math.cos(rot)-z*Math.sin(rot),zr=x*Math.sin(rot)+z*Math.cos(rot),perspective=480/(480+zr);
+ return{x:w/2+xr*perspective,y:h/2+y*perspective,z:zr,s:perspective,n};
+}
+function draw(t){
+ if(!running)return;
+ const dt=Math.min(40,t-last||16);last=t;ctx.clearRect(0,0,w,h);
+ const short=Math.min(w,h),breath=(1-Math.cos(t*(speaking?.0031:.00118)))/2;
+ const radius=short*(speaking?.258:.229)*(.92+breath*(speaking?.15:.105));
+ const glow=ctx.createRadialGradient(w/2,h/2,1,w/2,h/2,radius*1.8);
+ glow.addColorStop(0,speaking?'rgba(0,220,255,.17)':'rgba(0,210,255,.11)');glow.addColorStop(.52,'rgba(0,135,255,.045)');glow.addColorStop(1,'rgba(0,0,0,0)');
+ ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ const pts=particles.map(n=>project(n,t,radius,breath));
+ // Dense synaptic graph with a strict neighbour limit for mobile performance.
+ const maxDist=short*(speaking?.102:.091),maxLinks=5,links=new Uint8Array(pts.length);
+ for(let i=0;i<pts.length;i++){
+  const a=pts[i];
+  for(let j=i+1;j<pts.length;j++){
+   if(links[i]>=maxLinks)break;
+   const b=pts[j];if(links[j]>=maxLinks)continue;
+   const dx=a.x-b.x,dy=a.y-b.y,dist2=dx*dx+dy*dy;
+   if(dist2<maxDist*maxDist&&Math.abs(a.z-b.z)<short*.16){
+    const dist=Math.sqrt(dist2),alpha=(1-dist/maxDist)*(speaking?.33:.25)*Math.min(a.s,b.s);
+    ctx.beginPath();ctx.moveTo(a.x,a.y);ctx.lineTo(b.x,b.y);
+    ctx.strokeStyle='rgba(0,220,255,'+alpha+')';ctx.lineWidth=speaking?.85:.65;ctx.stroke();links[i]++;links[j]++;
+   }
   }
-  function createNodes() {
-    nodes = []; ringNodes = [];
-    const count = Math.round(Math.max(75, Math.min(145, w*.19)));
-    for(let i=0;i<count;i++) {
-      const theta = Math.acos(rand(-1,1)), phi = rand(0,TAU);
-      const shell = Math.sqrt(Math.random());
-      nodes.push({theta,phi,shell,phase:rand(0,TAU),speed:rand(.35,1.15),size:rand(.7,2.1), drift:rand(2,10)});
-    }
-    for(let i=0;i<54;i++) ringNodes.push({a:rand(0,TAU), z:rand(-1,1), phase:rand(0,TAU), speed:rand(.15,.5)});
-  }
-  function project(n, t, radius, pulse) {
-    const a=n.phi + Math.sin(t*.00022+n.phase)*.12;
-    const b=n.theta + Math.sin(t*.0003+n.phase)*.045;
-    const rr=radius*n.shell*(1 + .035*Math.sin(t*.001*n.speed+n.phase));
-    const x=rr*Math.sin(b)*Math.cos(a), y=rr*Math.cos(b), z=rr*Math.sin(b)*Math.sin(a);
-    const rot=t*.00011;
-    const xr=x*Math.cos(rot)-z*Math.sin(rot), zr=x*Math.sin(rot)+z*Math.cos(rot);
-    const perspective=520/(520+zr);
-    return {x:w/2+xr*perspective, y:h/2+y*perspective, z:zr, s:perspective};
-  }
-  function draw(t) {
-    ctx.clearRect(0,0,w,h);
-    const min=Math.min(w,h), base=min*.235;
-    // Slow breathing: the nucleus gently contracts, then relaxes outward.
-    const breath=(1-Math.cos(t*.00115))/2;
-    const pulse=.91 + breath*.13;
-    const radius=base*pulse;
-    const glow=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,radius*1.75);
-    glow.addColorStop(0,'rgba(0,225,255,.12)'); glow.addColorStop(.45,'rgba(0,160,255,.055)'); glow.addColorStop(1,'rgba(0,0,0,0)');
-    ctx.fillStyle=glow; ctx.fillRect(0,0,w,h);
-
-    const pts=nodes.map(n=>project(n,t,radius,pulse));
-    // Synaptic links: nearby points form a living, shifting neural mesh.
-    for(let i=0;i<pts.length;i++) {
-      for(let j=i+1;j<pts.length;j++) {
-        const a=pts[i], b=pts[j], dx=a.x-b.x, dy=a.y-b.y, dist=Math.hypot(dx,dy);
-        if(dist<min*.105 && Math.abs(a.z-b.z)<min*.12) {
-          const alpha=(1-dist/(min*.105))*.28 * ((a.s+b.s)/2);
-          ctx.strokeStyle=`rgba(0,218,255,${alpha})`; ctx.lineWidth=.65;
-          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
-        }
-      }
-    }
-    // Soft orbital filaments.
-    for(let k=0;k<3;k++) {
-      ctx.save(); ctx.translate(w/2,h/2); ctx.rotate(t*.00008*(k%2?1:-1)+k*1.05);
-      ctx.scale(1,.38+k*.13); ctx.beginPath(); ctx.ellipse(0,0,radius*(1.23+k*.13),radius*(1.23+k*.13),0,0,TAU);
-      ctx.strokeStyle=`rgba(0,190,255,${.13-k*.025})`; ctx.lineWidth=.7; ctx.stroke(); ctx.restore();
-    }
-    // Neurons and their glow.
-    pts.forEach((p,i)=>{
-      const n=nodes[i], twinkle=.65+.35*Math.sin(t*.002*n.speed+n.phase);
-      const r=n.size*p.s*(.8+breath*.25);
-      ctx.beginPath(); ctx.arc(p.x,p.y,r*3.8,0,TAU); ctx.fillStyle=`rgba(0,210,255,${.055*twinkle})`; ctx.fill();
-      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,TAU); ctx.fillStyle=`rgba(115,247,255,${(.48+twinkle*.48)*p.s})`; ctx.fill();
-    });
-    // Bright central nucleus with a calm, breathing halo.
-    const coreR=min*(.045 + breath*.004);
-    const core=ctx.createRadialGradient(w/2-coreR*.2,h/2-coreR*.25,1,w/2,h/2,coreR*2.8);
-    core.addColorStop(0,'rgba(224,255,255,.98)'); core.addColorStop(.12,'rgba(61,239,255,.9)');
-    core.addColorStop(.38,'rgba(0,174,255,.35)'); core.addColorStop(1,'rgba(0,120,255,0)');
-    ctx.fillStyle=core; ctx.beginPath(); ctx.arc(w/2,h/2,coreR*2.8,0,TAU); ctx.fill();
-    ctx.beginPath(); ctx.arc(w/2,h/2,coreR*.22,0,TAU); ctx.fillStyle='#eaffff'; ctx.shadowColor='#00eaff'; ctx.shadowBlur=24; ctx.fill(); ctx.shadowBlur=0;
-    requestAnimationFrame(draw);
-  }
-  new ResizeObserver(resize).observe(canvas); resize(); requestAnimationFrame(draw);
+ }
+ // Moving impulses along a few synaptic paths simulate firing signals (visual only).
+ const pulseCount=speaking?18:10;
+ for(let k=0;k<pulseCount;k++){
+  const idx=(Math.floor(t*.012+k*37)%pts.length),a=pts[idx],b=pts[(idx+13+k*7)%pts.length];
+  const f=((t*.00035+k*.173)%1),x=a.x+(b.x-a.x)*f,y=a.y+(b.y-a.y)*f;
+  ctx.beginPath();ctx.arc(x,y,speaking?1.7:1.2,0,TAU);ctx.fillStyle='rgba(185,255,255,'+(speaking?.9:.62)+')';ctx.shadowColor='#00eaff';ctx.shadowBlur=9;ctx.fill();ctx.shadowBlur=0;
+ }
+ // Multiple faint contour bands give the spherical mesh depth.
+ for(let ring=0;ring<5;ring++){
+  ctx.save();ctx.translate(w/2,h/2);ctx.rotate(t*.000045*(ring%2?1:-1)+ring*.54);ctx.scale(1,.38+ring*.115);
+  ctx.beginPath();ctx.ellipse(0,0,radius*(.83+ring*.105),radius*(.83+ring*.105),0,0,TAU);
+  ctx.strokeStyle='rgba(0,194,255,'+(speaking?.12:.085)+')';ctx.lineWidth=.7;ctx.stroke();ctx.restore();
+ }
+ for(const p of pts){
+  const tw=.58+.42*Math.sin(t*.0017*p.n.speed+p.n.phase),r=p.n.size*p.s;
+  ctx.beginPath();ctx.arc(p.x,p.y,r*(speaking?3.7:3.1),0,TAU);ctx.fillStyle='rgba(0,210,255,'+(speaking?.085:.055)*tw+')';ctx.fill();
+  ctx.beginPath();ctx.arc(p.x,p.y,r*(speaking?1.15:1),0,TAU);ctx.fillStyle='rgba(118,247,255,'+((.43+tw*.5)*p.s)+')';ctx.fill();
+ }
+ const cr=short*(speaking?.051:.043),core=ctx.createRadialGradient(w/2-cr*.18,h/2-cr*.2,1,w/2,h/2,cr*3);
+ core.addColorStop(0,'rgba(239,255,255,1)');core.addColorStop(.12,'rgba(92,246,255,.96)');core.addColorStop(.36,'rgba(0,190,255,.38)');core.addColorStop(1,'rgba(0,125,255,0)');
+ ctx.fillStyle=core;ctx.beginPath();ctx.arc(w/2,h/2,cr*3,0,TAU);ctx.fill();
+ ctx.beginPath();ctx.arc(w/2,h/2,cr*(speaking?(.2+.07*Math.sin(t*.01)):.18),0,TAU);ctx.fillStyle='#efffff';ctx.shadowColor='#00eaff';ctx.shadowBlur=speaking?34:24;ctx.fill();ctx.shadowBlur=0;
+ if(!reduced)requestAnimationFrame(draw);
+}
+function setSpeaking(on){
+ speaking=on;stage.classList.toggle('speaking',on);voiceBtn.setAttribute('aria-pressed',String(on));
+ voiceBtn.textContent=on?'Ⅱ STOP SPEAKING PREVIEW':'▶ PREVIEW SPEAKING';
+ modeText.textContent=on?'VOICE ACTIVE':'RESTING';subtitle.textContent=on?'VOICE / OUTPUT ACTIVE':'NEURAL NUCLEUS';
+ stateText.textContent=on?'SPEAKING PREVIEW · EXPANDED NEURAL FIELD':'RESTING · CONTINUOUS SYNAPTIC ACTIVITY';
+ if(reduced){last=performance.now();draw(last)}
+}
+voiceBtn.addEventListener('click',()=>setSpeaking(!speaking));
+resetBtn.addEventListener('click',()=>setSpeaking(false));
+window.addEventListener('resize',resize,{passive:true});
+window.addEventListener('orientationchange',()=>setTimeout(resize,180),{passive:true});
+if('ResizeObserver'in window){try{new ResizeObserver(resize).observe(canvas)}catch(e){}}
+document.addEventListener('visibilitychange',()=>{if(document.hidden){running=false}else if(!reduced){running=true;last=0;requestAnimationFrame(draw)}});
+resize();if(reduced)draw(0);else requestAnimationFrame(draw);
 })();
 </script>
-</body>
-</html>
+</body></html>

@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>HIVAI — Neural Nucleus</title>
+<style>
+  :root { color-scheme: dark; --cyan:#00eaff; --blue:#00a9ff; }
+  * { box-sizing: border-box; }
+  html, body { width:100%; height:100%; margin:0; overflow:hidden; background:#020609; }
+  body { display:grid; place-items:center; font-family:Inter, ui-sans-serif, system-ui, sans-serif; }
+  .scene { position:relative; width:min(100vw, 100vh); height:min(100vw, 100vh); max-width:900px; max-height:900px; display:grid; place-items:center; }
+  canvas { position:absolute; inset:0; width:100%; height:100%; }
+  .vignette { position:absolute; inset:0; pointer-events:none; background:radial-gradient(circle at center, transparent 28%, rgba(0,0,0,.25) 68%, #020609 100%); }
+  .core-label { position:absolute; top:calc(50% + 190px); text-align:center; letter-spacing:.34em; color:rgba(105,238,255,.72); font-size:10px; text-transform:uppercase; text-shadow:0 0 12px rgba(0,234,255,.5); }
+  .core-label strong { display:block; margin-bottom:8px; color:#d5fbff; font-size:13px; font-weight:500; letter-spacing:.48em; }
+  .status { position:absolute; bottom:30px; left:50%; transform:translateX(-50%); display:flex; align-items:center; gap:9px; color:rgba(116,211,226,.48); font-size:9px; letter-spacing:.2em; white-space:nowrap; }
+  .dot { width:5px; height:5px; border-radius:50%; background:var(--cyan); box-shadow:0 0 9px var(--cyan); animation:blink 2s ease-in-out infinite; }
+  @keyframes blink { 50% { opacity:.25; } }
+  @media (max-width:520px) { .core-label { top:calc(50% + 31vw); } }
+</style>
+</head>
+<body>
+<div class="scene">
+  <canvas id="neural"></canvas>
+  <div class="vignette"></div>
+  <div class="core-label"><strong>HIVAI</strong>NEURAL NUCLEUS</div>
+  <div class="status"><span class="dot"></span> CORE ACTIVE <span>·</span> SYNAPTIC FLOW</div>
+</div>
+<script>
+(() => {
+  const canvas = document.getElementById('neural');
+  const ctx = canvas.getContext('2d');
+  let w, h, dpr, nodes = [], ringNodes = [];
+  const TAU = Math.PI * 2;
+  const rand = (a,b) => a + Math.random() * (b-a);
+
+  function resize() {
+    const r = canvas.getBoundingClientRect(); dpr = Math.min(devicePixelRatio || 1, 2);
+    w = r.width; h = r.height; canvas.width = w*dpr; canvas.height = h*dpr;
+    ctx.setTransform(dpr,0,0,dpr,0,0);
+    createNodes();
+  }
+  function createNodes() {
+    nodes = []; ringNodes = [];
+    const count = Math.round(Math.max(75, Math.min(145, w*.19)));
+    for(let i=0;i<count;i++) {
+      const theta = Math.acos(rand(-1,1)), phi = rand(0,TAU);
+      const shell = Math.sqrt(Math.random());
+      nodes.push({theta,phi,shell,phase:rand(0,TAU),speed:rand(.35,1.15),size:rand(.7,2.1), drift:rand(2,10)});
+    }
+    for(let i=0;i<54;i++) ringNodes.push({a:rand(0,TAU), z:rand(-1,1), phase:rand(0,TAU), speed:rand(.15,.5)});
+  }
+  function project(n, t, radius, pulse) {
+    const a=n.phi + Math.sin(t*.00022+n.phase)*.12;
+    const b=n.theta + Math.sin(t*.0003+n.phase)*.045;
+    const rr=radius*n.shell*(1 + .035*Math.sin(t*.001*n.speed+n.phase));
+    const x=rr*Math.sin(b)*Math.cos(a), y=rr*Math.cos(b), z=rr*Math.sin(b)*Math.sin(a);
+    const rot=t*.00011;
+    const xr=x*Math.cos(rot)-z*Math.sin(rot), zr=x*Math.sin(rot)+z*Math.cos(rot);
+    const perspective=520/(520+zr);
+    return {x:w/2+xr*perspective, y:h/2+y*perspective, z:zr, s:perspective};
+  }
+  function draw(t) {
+    ctx.clearRect(0,0,w,h);
+    const min=Math.min(w,h), base=min*.235;
+    // Slow breathing: the nucleus gently contracts, then relaxes outward.
+    const breath=(1-Math.cos(t*.00115))/2;
+    const pulse=.91 + breath*.13;
+    const radius=base*pulse;
+    const glow=ctx.createRadialGradient(w/2,h/2,2,w/2,h/2,radius*1.75);
+    glow.addColorStop(0,'rgba(0,225,255,.12)'); glow.addColorStop(.45,'rgba(0,160,255,.055)'); glow.addColorStop(1,'rgba(0,0,0,0)');
+    ctx.fillStyle=glow; ctx.fillRect(0,0,w,h);
+
+    const pts=nodes.map(n=>project(n,t,radius,pulse));
+    // Synaptic links: nearby points form a living, shifting neural mesh.
+    for(let i=0;i<pts.length;i++) {
+      for(let j=i+1;j<pts.length;j++) {
+        const a=pts[i], b=pts[j], dx=a.x-b.x, dy=a.y-b.y, dist=Math.hypot(dx,dy);
+        if(dist<min*.105 && Math.abs(a.z-b.z)<min*.12) {
+          const alpha=(1-dist/(min*.105))*.28 * ((a.s+b.s)/2);
+          ctx.strokeStyle=`rgba(0,218,255,${alpha})`; ctx.lineWidth=.65;
+          ctx.beginPath(); ctx.moveTo(a.x,a.y); ctx.lineTo(b.x,b.y); ctx.stroke();
+        }
+      }
+    }
+    // Soft orbital filaments.
+    for(let k=0;k<3;k++) {
+      ctx.save(); ctx.translate(w/2,h/2); ctx.rotate(t*.00008*(k%2?1:-1)+k*1.05);
+      ctx.scale(1,.38+k*.13); ctx.beginPath(); ctx.ellipse(0,0,radius*(1.23+k*.13),radius*(1.23+k*.13),0,0,TAU);
+      ctx.strokeStyle=`rgba(0,190,255,${.13-k*.025})`; ctx.lineWidth=.7; ctx.stroke(); ctx.restore();
+    }
+    // Neurons and their glow.
+    pts.forEach((p,i)=>{
+      const n=nodes[i], twinkle=.65+.35*Math.sin(t*.002*n.speed+n.phase);
+      const r=n.size*p.s*(.8+breath*.25);
+      ctx.beginPath(); ctx.arc(p.x,p.y,r*3.8,0,TAU); ctx.fillStyle=`rgba(0,210,255,${.055*twinkle})`; ctx.fill();
+      ctx.beginPath(); ctx.arc(p.x,p.y,r,0,TAU); ctx.fillStyle=`rgba(115,247,255,${(.48+twinkle*.48)*p.s})`; ctx.fill();
+    });
+    // Bright central nucleus with a calm, breathing halo.
+    const coreR=min*(.045 + breath*.004);
+    const core=ctx.createRadialGradient(w/2-coreR*.2,h/2-coreR*.25,1,w/2,h/2,coreR*2.8);
+    core.addColorStop(0,'rgba(224,255,255,.98)'); core.addColorStop(.12,'rgba(61,239,255,.9)');
+    core.addColorStop(.38,'rgba(0,174,255,.35)'); core.addColorStop(1,'rgba(0,120,255,0)');
+    ctx.fillStyle=core; ctx.beginPath(); ctx.arc(w/2,h/2,coreR*2.8,0,TAU); ctx.fill();
+    ctx.beginPath(); ctx.arc(w/2,h/2,coreR*.22,0,TAU); ctx.fillStyle='#eaffff'; ctx.shadowColor='#00eaff'; ctx.shadowBlur=24; ctx.fill(); ctx.shadowBlur=0;
+    requestAnimationFrame(draw);
+  }
+  new ResizeObserver(resize).observe(canvas); resize(); requestAnimationFrame(draw);
+})();
+</script>
+</body>
+</html>
